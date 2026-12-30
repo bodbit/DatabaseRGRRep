@@ -1,0 +1,32 @@
+services:
+  RGRdb:
+    image: mysql:8.4
+    container_name: RGRdb
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  web:
+    build: .
+    container_name: RGRphp
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      RGRdb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./public:/var/www/html
+      - ./src:/var/www/src
+
+volumes:
+  db_data:
